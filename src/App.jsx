@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 
-// ─── Synthetic Data Engine ────────────────────────────────────────────────────
+// ─── Synthetic Data Engine (unchanged) ───────────────────────────────────────
 const USERS = [
   { id: "u001", name: "Alice Chen", role: "Engineer", dept: "R&D", avatar: "AC" },
   { id: "u002", name: "Bob Kumar", role: "Analyst", dept: "Finance", avatar: "BK" },
@@ -41,7 +41,7 @@ function generateEvent(forced_anomaly = false) {
   };
 }
 
-// ─── Sparkline ────────────────────────────────────────────────────────────────
+// ─── Sparkline (original neon) ────────────────────────────────────────────────
 function Sparkline({ data, color = "#00ff9f", height = 32, width = 80 }) {
   if (!data || data.length < 2) return null;
   const max = Math.max(...data, 1);
@@ -60,7 +60,7 @@ function Sparkline({ data, color = "#00ff9f", height = 32, width = 80 }) {
   );
 }
 
-// ─── Risk Gauge ───────────────────────────────────────────────────────────────
+// ─── Risk Gauge (original colours) ───────────────────────────────────────────
 function RiskGauge({ score }) {
   const color = score > 75 ? "#ff3b5c" : score > 50 ? "#ffb347" : "#00ff9f";
   const angle = (score / 100) * 180 - 90;
@@ -73,35 +73,35 @@ function RiskGauge({ score }) {
     <svg width="100" height="60" viewBox="0 0 100 60">
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="#1a1a2e" strokeWidth="8" />
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${arcX} ${arcY}`} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" />
-      <text x={cx} y={cy - 6} textAnchor="middle" fill={color} fontSize="14" fontFamily="monospace" fontWeight="bold">{score}</text>
-      <text x={cx} y={cy + 8} textAnchor="middle" fill="#555" fontSize="7" fontFamily="monospace">RISK</text>
+      <text x={cx} y={cy - 6} textAnchor="middle" fill={color} fontSize="14" fontFamily="'IBM Plex Mono', monospace" fontWeight="bold">{score}</text>
+      <text x={cx} y={cy + 8} textAnchor="middle" fill="#555" fontSize="7" fontFamily="'IBM Plex Mono', monospace">RISK</text>
     </svg>
   );
 }
 
-// ─── Timeline Bar ─────────────────────────────────────────────────────────────
+// ─── Mini Bar Chart (original colours) ───────────────────────────────────────
 function MiniBarChart({ data, labels }) {
   const max = Math.max(...data, 1);
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 48 }}>
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 48 }}>
       {data.map((v, i) => (
         <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
           <div style={{
             height: `${(v / max) * 40}px`,
-            background: v > max * 0.7 ? "#ff3b5c44" : "#00ff9f22",
+            background: v > max * 0.7 ? "#ff3b5c22" : "#00ff9f22",
             border: `1px solid ${v > max * 0.7 ? "#ff3b5c88" : "#00ff9f44"}`,
             width: "100%",
-            borderRadius: "2px 2px 0 0",
+            borderRadius: "4px 4px 0 0",
             transition: "height 0.4s ease",
           }} />
-          <span style={{ fontSize: 8, color: "#444", marginTop: 2 }}>{labels[i]}</span>
+          <span style={{ fontSize: 8, color: "#445", marginTop: 4 }}>{labels[i]}</span>
         </div>
       ))}
     </div>
   );
 }
 
-// ─── Decision Badge ───────────────────────────────────────────────────────────
+// ─── Decision Badge (original colours) ───────────────────────────────────────
 function DecisionBadge({ decision }) {
   const cfg = {
     ALLOW: { bg: "#00ff9f15", border: "#00ff9f44", color: "#00ff9f", label: "ALLOW" },
@@ -111,13 +111,13 @@ function DecisionBadge({ decision }) {
   const c = cfg[decision] || cfg.ALLOW;
   return (
     <span style={{
-      padding: "2px 8px", borderRadius: 4, fontSize: 10, fontFamily: "monospace", fontWeight: 700,
+      padding: "2px 10px", borderRadius: 20, fontSize: 10, fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600,
       background: c.bg, border: `1px solid ${c.border}`, color: c.color, letterSpacing: 1,
     }}>{c.label}</span>
   );
 }
 
-// ─── Main App ─────────────────────────────────────────────────────────────────
+// ─── Main App (remodeled layout, original colours + font) ────────────────────
 export default function App() {
   const [events, setEvents] = useState(() => Array.from({ length: 20 }, () => generateEvent()));
   const [selected, setSelected] = useState(null);
@@ -125,6 +125,7 @@ export default function App() {
   const [tab, setTab] = useState("feed");
   const [injecting, setInjecting] = useState(false);
   const intervalRef = useRef(null);
+  const [lastUpdate, setLastUpdate] = useState(new Date());
 
   // hourly distribution
   const hourBuckets = Array(12).fill(0);
@@ -145,7 +146,7 @@ export default function App() {
   const mfa = events.filter(e => e.decision === "MFA_REQUIRED").length;
   const avgRisk = events.length ? Math.round(events.reduce((a, b) => a + b.riskScore, 0) / events.length) : 0;
 
-  // risk timeline (last 15 events)
+  // risk timeline
   const riskTimeline = events.slice(-15).map(e => e.riskScore);
 
   useEffect(() => {
@@ -153,6 +154,7 @@ export default function App() {
       intervalRef.current = setInterval(() => {
         setEvents(prev => {
           const next = [generateEvent(), ...prev].slice(0, 80);
+          setLastUpdate(new Date());
           return next;
         });
       }, 2200);
@@ -167,49 +169,53 @@ export default function App() {
       setEvents(prev => [generateEvent(true), generateEvent(true), generateEvent(true), ...prev].slice(0, 80));
       setInjecting(false);
       setRunning(true);
+      setLastUpdate(new Date());
     }, 600);
   }, []);
 
   const sel = selected || events[0];
 
-  // ─── Styles ────────────────────────────────────────────────────────────────
+  // ─── Styles (remodeled layout, original colors + IBM Plex Mono) ─────────────
   const S = {
     app: {
       minHeight: "100vh",
       background: "#080c14",
       color: "#c8d4e8",
       fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
-      padding: "0",
+      lineHeight: 1.5,
     },
     header: {
       background: "#0b1120",
       borderBottom: "1px solid #1a2340",
-      padding: "12px 24px",
+      padding: "16px 28px",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 12,
       position: "sticky",
       top: 0,
       zIndex: 100,
     },
-    logo: {
+    logoArea: {
       display: "flex",
       alignItems: "center",
       gap: 12,
     },
     logoIcon: {
-      width: 32,
-      height: 32,
+      width: 38,
+      height: 38,
       background: "linear-gradient(135deg, #00ff9f22 0%, #0066ff22 100%)",
       border: "1px solid #00ff9f44",
-      borderRadius: 8,
+      borderRadius: 12,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      fontSize: 14,
+      fontSize: 20,
+      boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
     },
     logoText: {
-      fontSize: 13,
+      fontSize: 15,
       fontWeight: 700,
       color: "#e8f0ff",
       letterSpacing: 2,
@@ -218,133 +224,141 @@ export default function App() {
       fontSize: 9,
       color: "#445",
       letterSpacing: 3,
+      marginTop: 2,
     },
     headerRight: {
       display: "flex",
       alignItems: "center",
-      gap: 12,
+      gap: 16,
     },
     liveChip: {
       display: "flex",
       alignItems: "center",
-      gap: 6,
-      padding: "4px 10px",
+      gap: 8,
+      padding: "6px 14px",
       background: running ? "#00ff9f0a" : "#ff3b5c0a",
       border: `1px solid ${running ? "#00ff9f33" : "#ff3b5c33"}`,
-      borderRadius: 20,
-      fontSize: 10,
+      borderRadius: 40,
+      fontSize: 11,
       color: running ? "#00ff9f" : "#ff3b5c",
       cursor: "pointer",
+      transition: "all 0.2s",
+      fontWeight: 500,
       letterSpacing: 1,
     },
     dot: {
-      width: 6,
-      height: 6,
+      width: 8,
+      height: 8,
       borderRadius: "50%",
       background: running ? "#00ff9f" : "#ff3b5c",
       animation: running ? "pulse 1.5s infinite" : "none",
     },
     injectBtn: {
-      padding: "5px 14px",
+      padding: "6px 18px",
       background: "#ff3b5c0a",
       border: "1px solid #ff3b5c55",
-      borderRadius: 6,
+      borderRadius: 40,
       color: "#ff3b5c",
-      fontSize: 10,
+      fontSize: 11,
       cursor: "pointer",
+      fontWeight: 600,
       letterSpacing: 1,
-      fontFamily: "inherit",
-      fontWeight: 700,
-      opacity: injecting ? 0.5 : 1,
       transition: "all 0.2s",
+      opacity: injecting ? 0.6 : 1,
     },
     body: {
       display: "grid",
-      gridTemplateColumns: "1fr 320px",
+      gridTemplateColumns: "1fr 340px",
       gap: 0,
-      height: "calc(100vh - 57px)",
+      height: "calc(100vh - 73px)",
     },
     main: {
       overflow: "auto",
-      padding: 20,
+      padding: 24,
       display: "flex",
       flexDirection: "column",
-      gap: 16,
+      gap: 24,
     },
     sidebar: {
       borderLeft: "1px solid #1a2340",
       overflow: "auto",
       background: "#0b1120",
-      padding: 16,
+      padding: 20,
       display: "flex",
       flexDirection: "column",
-      gap: 14,
+      gap: 24,
     },
     kpiRow: {
       display: "grid",
       gridTemplateColumns: "repeat(4, 1fr)",
-      gap: 12,
+      gap: 16,
     },
     kpi: {
       background: "#0d1628",
       border: "1px solid #1a2340",
-      borderRadius: 10,
-      padding: "14px 16px",
+      borderRadius: 20,
+      padding: "18px 20px",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+      transition: "transform 0.1s ease",
     },
     kpiLabel: {
       fontSize: 9,
+      fontWeight: 500,
       color: "#445",
       letterSpacing: 2,
-      marginBottom: 4,
+      marginBottom: 8,
+      textTransform: "uppercase",
     },
     kpiValue: (color) => ({
-      fontSize: 24,
+      fontSize: 28,
       fontWeight: 700,
-      color,
-      lineHeight: 1,
+      color: color || "#c8d4e8",
+      lineHeight: 1.2,
     }),
     kpiSub: {
       fontSize: 9,
       color: "#446",
-      marginTop: 4,
+      marginTop: 6,
     },
     panel: {
       background: "#0d1628",
       border: "1px solid #1a2340",
-      borderRadius: 10,
+      borderRadius: 20,
       overflow: "hidden",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
     },
     panelHead: {
-      padding: "10px 16px",
+      padding: "14px 20px",
       borderBottom: "1px solid #1a2340",
       fontSize: 10,
-      letterSpacing: 2,
+      fontWeight: 600,
       color: "#445",
+      letterSpacing: 2,
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
     },
     tabRow: {
       display: "flex",
-      gap: 0,
+      gap: 6,
     },
     tabBtn: (active) => ({
-      padding: "8px 16px",
+      padding: "6px 16px",
       background: active ? "#00ff9f0f" : "transparent",
       border: "none",
-      borderBottom: `2px solid ${active ? "#00ff9f" : "transparent"}`,
+      borderRadius: 40,
       color: active ? "#00ff9f" : "#445",
       fontSize: 10,
-      cursor: "pointer",
+      fontWeight: 600,
       letterSpacing: 1.5,
-      fontFamily: "inherit",
+      cursor: "pointer",
       transition: "all 0.2s",
     }),
     eventRow: (anomaly, isSelected) => ({
       display: "grid",
-      gridTemplateColumns: "130px 80px 100px 1fr 80px 80px",
-      gap: 8,
-      padding: "10px 16px",
+      gridTemplateColumns: "140px 70px 90px 1fr 70px 100px",
+      gap: 12,
+      padding: "12px 20px",
       borderBottom: "1px solid #111a2a",
       cursor: "pointer",
       background: isSelected ? "#00ff9f08" : anomaly ? "#ff3b5c04" : "transparent",
@@ -360,83 +374,87 @@ export default function App() {
       whiteSpace: "nowrap",
     }),
     avatar: (color) => ({
-      width: 22,
-      height: 22,
-      borderRadius: "50%",
+      width: 28,
+      height: 28,
+      borderRadius: 10,
       background: color + "33",
       border: `1px solid ${color}55`,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      fontSize: 8,
-      color,
+      fontSize: 9,
       fontWeight: 700,
-      flexShrink: 0,
+      color,
     }),
     detailPanel: {
-      padding: 16,
+      padding: 20,
     },
     detailLabel: {
       fontSize: 9,
+      fontWeight: 600,
       color: "#334",
       letterSpacing: 2,
-      marginBottom: 2,
+      marginBottom: 4,
     },
     detailValue: {
       fontSize: 12,
       color: "#aabbcc",
-      marginBottom: 10,
+      marginBottom: 12,
     },
     anomalyTag: (type) => ({
       display: "inline-block",
-      padding: "2px 8px",
+      padding: "4px 12px",
       background: "#ff3b5c11",
       border: "1px solid #ff3b5c44",
-      borderRadius: 4,
+      borderRadius: 40,
       fontSize: 9,
+      fontWeight: 600,
       color: "#ff7a7a",
       letterSpacing: 1,
-      marginBottom: 10,
+      marginBottom: 14,
     }),
     userCard: {
       display: "flex",
       alignItems: "center",
-      gap: 10,
-      padding: "10px 12px",
-      borderRadius: 8,
+      gap: 14,
+      padding: "12px 14px",
+      borderRadius: 16,
       background: "#080c14",
       border: "1px solid #1a2340",
-      marginBottom: 8,
+      marginBottom: 10,
+      transition: "transform 0.1s",
     },
     sectionTitle: {
       fontSize: 9,
+      fontWeight: 600,
       color: "#334",
       letterSpacing: 3,
-      marginBottom: 10,
+      marginBottom: 14,
       borderBottom: "1px solid #1a2340",
-      paddingBottom: 6,
+      paddingBottom: 8,
     },
   };
 
-  const avatarColors = ["#00ff9f", "#0088ff", "#ff9900", "#cc44ff", "#ff3b5c"];
+  const avatarColors = ["#00ff9f", "#0088ff", "#ffb347", "#cc44ff", "#ff3b5c"];
 
   return (
     <div style={S.app}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        ::-webkit-scrollbar { width: 4px; height: 4px; }
-        ::-webkit-scrollbar-track { background: #080c14; }
-        ::-webkit-scrollbar-thumb { background: #1a2340; border-radius: 2px; }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #080c14; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #1a2340; border-radius: 4px; }
         @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-        @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
         .evt-row:hover { background: #00ff9f06 !important; }
-        .inject-btn:hover { background: #ff3b5c18 !important; transform: translateY(-1px); }
+        .inject-btn:hover { background: #ff3b5c18 !important; transform: scale(0.98); }
+        .live-chip:hover { opacity: 0.8; }
       `}</style>
 
       {/* Header */}
       <div style={S.header}>
-        <div style={S.logo}>
+        <div style={S.logoArea}>
           <div style={S.logoIcon}>🛡</div>
           <div>
             <div style={S.logoText}>ZEROTRUST UEBA</div>
@@ -444,11 +462,13 @@ export default function App() {
           </div>
         </div>
         <div style={S.headerRight}>
-          <div style={{ fontSize: 10, color: "#334" }}>{events.length} EVENTS LOGGED</div>
+          <div style={{ fontSize: 10, color: "#334" }}>
+            {events.length} EVENTS · {lastUpdate.toLocaleTimeString()}
+          </div>
           <button className="inject-btn" style={S.injectBtn} onClick={injectAttack} disabled={injecting}>
             {injecting ? "⚡ INJECTING..." : "⚡ INJECT ATTACK"}
           </button>
-          <div style={S.liveChip} onClick={() => setRunning(r => !r)}>
+          <div className="live-chip" style={S.liveChip} onClick={() => setRunning(r => !r)}>
             <div style={S.dot} />
             {running ? "LIVE" : "PAUSED"}
           </div>
@@ -456,7 +476,7 @@ export default function App() {
       </div>
 
       <div style={S.body}>
-        {/* Main */}
+        {/* Main content */}
         <div style={S.main}>
           {/* KPIs */}
           <div style={S.kpiRow}>
@@ -474,27 +494,27 @@ export default function App() {
             ))}
           </div>
 
-          {/* Risk Timeline */}
+          {/* Risk timeline */}
           <div style={S.panel}>
             <div style={S.panelHead}>
               <span>RISK SCORE TIMELINE — LAST 15 EVENTS</span>
-              <Sparkline data={riskTimeline} color={avgRisk > 50 ? "#ffb347" : "#00ff9f"} width={120} height={24} />
+              <Sparkline data={riskTimeline} color={avgRisk > 50 ? "#ffb347" : "#00ff9f"} width={110} height={24} />
             </div>
-            <div style={{ padding: "16px 20px 12px" }}>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 56 }}>
+            <div style={{ padding: "20px 24px" }}>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 64 }}>
                 {riskTimeline.map((v, i) => {
                   const color = v > 75 ? "#ff3b5c" : v > 50 ? "#ffb347" : "#00ff9f";
                   return (
-                    <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+                    <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                       <div style={{
-                        height: `${(v / 100) * 44}px`,
+                        height: `${(v / 100) * 50}px`,
                         background: color + "22",
-                        border: `1px solid ${color}55`,
+                        border: `1px solid ${color}88`,
                         width: "100%",
-                        borderRadius: "2px 2px 0 0",
-                        transition: "height 0.4s ease",
+                        borderRadius: "6px 6px 0 0",
+                        transition: "height 0.3s ease",
                       }} />
-                      <span style={{ fontSize: 8, color: "#334" }}>{v}</span>
+                      <span style={{ fontSize: 9, color: "#445" }}>{v}</span>
                     </div>
                   );
                 })}
@@ -502,7 +522,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Event Feed */}
+          {/* Event feed */}
           <div style={{ ...S.panel, flex: 1 }}>
             <div style={S.panelHead}>
               <div style={S.tabRow}>
@@ -517,13 +537,11 @@ export default function App() {
             </div>
 
             {/* Table header */}
-            <div style={{ display: "grid", gridTemplateColumns: "130px 80px 100px 1fr 80px 80px", gap: 8, padding: "6px 16px", borderBottom: "1px solid #111a2a" }}>
-              {["USER", "RISK", "DECISION", "RESOURCE / LOCATION", "HOUR", "TYPE"].map(h => (
-                <div key={h} style={{ fontSize: 8, color: "#334", letterSpacing: 2 }}>{h}</div>
-              ))}
+            <div style={{ display: "grid", gridTemplateColumns: "140px 70px 90px 1fr 70px 100px", gap: 12, padding: "8px 20px", borderBottom: "1px solid #111a2a", fontSize: 8, fontWeight: 600, color: "#334", letterSpacing: 2, textTransform: "uppercase" }}>
+              {["USER", "RISK", "DECISION", "RESOURCE / LOCATION", "HOUR", "TYPE"]}
             </div>
 
-            <div style={{ overflow: "auto", maxHeight: 340 }}>
+            <div style={{ overflow: "auto", maxHeight: 360 }}>
               {(tab === "anomalies" ? events.filter(e => e.isAnomaly) : events).map((evt, idx) => {
                 const color = avatarColors[USERS.indexOf(USERS.find(u => u.id === evt.user.id)) % avatarColors.length];
                 const isSelected = sel?.id === evt.id;
@@ -531,17 +549,15 @@ export default function App() {
                   <div
                     key={evt.id}
                     className="evt-row"
-                    style={{ ...S.eventRow(evt.isAnomaly, isSelected), animation: idx === 0 ? "slideIn 0.3s ease" : "none" }}
+                    style={{ ...S.eventRow(evt.isAnomaly, isSelected), animation: idx === 0 ? "slideIn 0.25s ease" : "none" }}
                     onClick={() => setSelected(evt)}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <div style={S.avatar(color)}>{evt.user.avatar}</div>
                       <span style={S.cell("#aabbcc")}>{evt.user.name.split(" ")[0]}</span>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                      <span style={{ ...S.cell(evt.riskScore > 75 ? "#ff3b5c" : evt.riskScore > 50 ? "#ffb347" : "#00ff9f"), fontWeight: 700 }}>
-                        {evt.riskScore}
-                      </span>
+                    <div style={{ fontWeight: 700, color: evt.riskScore > 75 ? "#ff3b5c" : evt.riskScore > 50 ? "#ffb347" : "#00ff9f" }}>
+                      {evt.riskScore}
                     </div>
                     <DecisionBadge decision={evt.decision} />
                     <div style={S.cell("#778899")}>{evt.resource} · {evt.location}</div>
@@ -553,10 +569,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Hourly Distribution */}
+          {/* Hourly access pattern */}
           <div style={S.panel}>
             <div style={S.panelHead}><span>ACCESS HOURLY DISTRIBUTION (2HR BUCKETS)</span></div>
-            <div style={{ padding: "12px 20px 14px" }}>
+            <div style={{ padding: "14px 20px 20px" }}>
               <MiniBarChart data={hourBuckets} labels={["00","02","04","06","08","10","12","14","16","18","20","22"]} />
             </div>
           </div>
@@ -564,7 +580,7 @@ export default function App() {
 
         {/* Sidebar */}
         <div style={S.sidebar}>
-          {/* Event Detail */}
+          {/* Event Inspector */}
           {sel && (
             <div style={S.panel}>
               <div style={S.panelHead}>
@@ -574,7 +590,7 @@ export default function App() {
                 </span>
               </div>
               <div style={S.detailPanel}>
-                <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
                   <RiskGauge score={sel.riskScore} />
                 </div>
 
@@ -604,12 +620,12 @@ export default function App() {
                 <div style={{
                   background: "#080c14",
                   border: "1px solid #1a2340",
-                  borderRadius: 6,
-                  padding: "8px 10px",
+                  borderRadius: 14,
+                  padding: "10px 14px",
                   fontSize: 9,
                   color: "#445",
-                  fontFamily: "monospace",
-                  lineHeight: 1.7,
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  lineHeight: 1.6,
                 }}>
                   <div style={{ color: "#00ff9f44" }}># Open Policy Agent eval</div>
                   <div>input.risk_score = <span style={{ color: "#00ff9f" }}>{sel.riskScore}</span></div>
@@ -634,7 +650,7 @@ export default function App() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: "#aabbcc", fontWeight: 500 }}>{u.name}</div>
                     <div style={{ fontSize: 9, color: "#445" }}>{u.role} · {u.dept}</div>
-                    <div style={{ fontSize: 9, color: "#445", marginTop: 2 }}>
+                    <div style={{ fontSize: 9, color: "#445", marginTop: 4 }}>
                       <span style={{ color: "#ff7a7a" }}>{u.anomalies} anomalies</span> / {u.total} events
                     </div>
                   </div>
@@ -642,32 +658,32 @@ export default function App() {
                     <span style={{ fontSize: 13, fontWeight: 700, color: u.avgRisk > 50 ? "#ffb347" : "#00ff9f" }}>
                       {u.avgRisk}
                     </span>
-                    <Sparkline data={u.riskHistory.length > 1 ? u.riskHistory : [0, u.avgRisk]} color={color} width={44} height={16} />
+                    <Sparkline data={u.riskHistory.length > 1 ? u.riskHistory : [0, u.avgRisk]} color={color} width={48} height={20} />
                   </div>
                 </div>
               );
             })}
           </div>
 
-          {/* Anomaly Type Breakdown */}
+          {/* Anomaly Breakdown */}
           <div>
             <div style={S.sectionTitle}>ANOMALY BREAKDOWN</div>
             {ANOMALY_TYPES.map(type => {
               const count = events.filter(e => e.anomalyType === type).length;
               const pct = totalAnomalies ? (count / totalAnomalies) * 100 : 0;
               return (
-                <div key={type} style={{ marginBottom: 8 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-                    <span style={{ fontSize: 9, color: "#667", letterSpacing: 1 }}>{type.replace(/_/g, " ")}</span>
+                <div key={type} style={{ marginBottom: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ fontSize: 9, color: "#667", letterSpacing: 1, textTransform: "capitalize" }}>{type.replace(/_/g, " ")}</span>
                     <span style={{ fontSize: 9, color: "#ff7a7a" }}>{count}</span>
                   </div>
-                  <div style={{ height: 3, background: "#111a2a", borderRadius: 2 }}>
+                  <div style={{ height: 4, background: "#111a2a", borderRadius: 4, overflow: "hidden" }}>
                     <div style={{
                       height: "100%",
                       width: `${pct}%`,
                       background: "linear-gradient(90deg, #ff3b5c, #ff7a7a)",
-                      borderRadius: 2,
-                      transition: "width 0.5s ease",
+                      borderRadius: 4,
+                      transition: "width 0.4s ease",
                     }} />
                   </div>
                 </div>
